@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -186,6 +187,60 @@ func TestDeckLiteKeepsTheStrip(t *testing.T) {
 	full, lite := stripAt(""), stripAt("lite")
 	if gap := lite - full; gap < deckPeek-deckPeekRest-1 {
 		t.Errorf("strip at %.0f in lite, %.0f in full: pages not fanned", lite, full)
+	}
+}
+
+// With no motion, from the desktop's reduced-motion setting or the app's own
+// off, each bookmark brings its page to the front at once, however many pages
+// away it is.
+func TestCalendarBookmarksWithoutMotion(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		setting string
+		system  bool
+	}{
+		{"desktop", "", true},
+		{"setting", "off", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp()
+			accentHome(a)
+			a.settings.Motion = tc.setting
+			a.profile = &music.Account{ID: "1", Name: "听众"}
+			var songs []music.Track
+			for i, name := range []string{"Best Part", "Location", "Japanese Denim"} {
+				songs = append(songs, fixtureTrack(int64(100+i), music.Track{Name: name, Duration: 200000, Artists: []music.Artist{{Name: "歌手"}}, Album: music.Album{ImageURL: fmt.Sprintf("cover-%d", i+1)}}))
+			}
+			a.style.songs = music.StyleSongs{Picked: music.StyleCategory{ID: "1000", Tags: []music.StyleTag{{ID: "1", Name: "R&B", Category: "0"}}}, Tracks: songs}
+			a.style.loaded = true
+			var plays []listenEntry
+			now := time.Now()
+			for i, tr := range songs {
+				for k := range 9 - 3*i {
+					plays = append(plays, playAt(tr, now.Add(-time.Duration(10*i+k)*time.Second), 200, ""))
+				}
+			}
+			withPlays(a, plays...)
+			// The style page is in front, as after the listener has been reading it.
+			a.deck.front, a.deck.chosen = deckStyle, true
+			tt := ui.NewTester(a.view, 1326, 773)
+			tt.SetReduceMotion(tc.system)
+			tt.Advance(time.Second)
+			// Each jump was left half done: its page had no time to lift, so the
+			// next flip never started and the bookmark seemed to do nothing.
+			for _, target := range []deckPage{deckDaily, deckRadar, deckFM, deckStyle} {
+				if err := tt.Click("翻到" + deckName(target)); err != nil {
+					t.Fatal(err)
+				}
+				tt.Advance(time.Second)
+				if a.deck.front != target || a.deck.flipping || a.deck.targeting {
+					t.Fatalf("%s: front %v, flipping %v, targeting %v", deckName(target), a.deck.front, a.deck.flipping, a.deck.targeting)
+				}
+			}
+			if !tt.HasText("R&B") {
+				t.Fatal("the style page is not shown")
+			}
+		})
 	}
 }
 

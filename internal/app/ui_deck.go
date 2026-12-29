@@ -161,6 +161,16 @@ func (a *app) deckNext(order []deckPage) {
 	if len(order) < 2 || d.flipping {
 		return
 	}
+	// With motion off the page changes at once. Waiting for the lift to
+	// report itself finished does not work there: it jumps straight to its
+	// end while the animation that started the flip is still running, so no
+	// frame comes to clear flipping and the rest of the way never turns.
+	if a.motionLevel() == motionOff {
+		d.stripCool = true
+		d.front, d.lift, d.pulling = order[1], 0, false
+		a.deckLearned()
+		return
+	}
 	d.leaving, d.flipping = order[0], true
 	d.stripCool = true
 	d.front, d.lift, d.pulling = order[1], 0, false
@@ -422,6 +432,13 @@ func (a *app) deckCalendar(pages []deckPage) {
 			return
 		}
 		if !slices.Contains(pages, d.target) || d.front == d.target {
+			d.targeting = false
+		} else if a.motionLevel() == motionOff {
+			// No page flips by on its way there: every page between is
+			// skipped at once, and the chosen one is in front in this frame.
+			for tries := 0; d.front != d.target && tries < len(pages); tries++ {
+				a.deckNext(a.deckOrder(pages))
+			}
 			d.targeting = false
 		} else {
 			a.deckNext(a.deckOrder(pages))
