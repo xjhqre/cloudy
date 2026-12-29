@@ -162,6 +162,16 @@ type settings struct {
 	UpdateChecks  bool  `json:"updateChecks"`
 	UpdateInstall bool  `json:"updateInstall"`
 	UpdateChecked int64 `json:"updateChecked,omitempty"`
+	// ProxyMode is where Cloudy's requests go: "direct", "system" (the
+	// desktop's proxy, PAC files included), or "custom"; empty is system.
+	// ProxyKind is "http" or "socks5", and ProxyPort a number, empty for
+	// 8080. ProxyUser and ProxyPassword are for a proxy that asks for them.
+	ProxyMode     string `json:"proxyMode,omitempty"`
+	ProxyKind     string `json:"proxyKind,omitempty"`
+	ProxyHost     string `json:"proxyHost,omitempty"`
+	ProxyPort     string `json:"proxyPort,omitempty"`
+	ProxyUser     string `json:"proxyUser,omitempty"`
+	ProxyPassword string `json:"proxyPassword,omitempty"`
 	// UpdateSource is where updates download from: empty for GitHub and
 	// then its mirrors, "github" for GitHub alone, or the prefix of one of
 	// updateMirrors for that mirror alone.

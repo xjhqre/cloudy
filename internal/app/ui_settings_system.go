@@ -277,6 +277,7 @@ func (a *app) settingsSystemPage(k *settingsKit) {
 			})
 		})
 	})
+	a.proxyRows(k)
 	k.group("启动", func() {
 
 		k.row("开机时启动", onSystem("登录", "后自动打开 Cloudy"), func() {

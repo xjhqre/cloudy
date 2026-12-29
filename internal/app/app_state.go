@@ -106,4 +106,5 @@ type settingsView struct {
 	soundSource  int                    // the source whose quality shows there
 	lyricPlace   lyricPlace             // whose lyrics 歌词 sets
 	desk         deskAt                 // where Cloudy is on the desktop 系统 draws
+	proxyTesting bool                   // the proxy is being tried, and the button says so
 }

@@ -17,6 +17,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/netproxy"
+
+	"github.com/nya-owo/cloudy/internal/netroute"
 )
 
 // releasesURL is where Cloudy's releases are.
@@ -167,10 +169,11 @@ func onGitHub(rawURL string) bool {
 
 // updateClient gives up on a server that does not answer within seconds, so
 // that a mirror is tried while the listener still waits, and waits as long
-// as it takes for the bytes once they come. It goes through the system's
-// proxy; tests swap it.
+// as it takes for the bytes once they come. It goes through the listener's
+// proxy (netroute); tests swap it.
 var updateClient = func() *http.Client {
 	t := netproxy.Transport().Clone()
+	t.Proxy = netroute.Proxy
 	t.DialContext = (&net.Dialer{Timeout: 10 * time.Second}).DialContext
 	t.TLSHandshakeTimeout = 10 * time.Second
 	t.ResponseHeaderTimeout = 15 * time.Second

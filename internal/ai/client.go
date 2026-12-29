@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/nya-owo/cloudy/internal/netroute"
 )
 
 type Role string
@@ -100,7 +102,7 @@ func NewClient(vendor Vendor, key, model string) *Client {
 
 var modelHTTP = &http.Client{
 	Transport: &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
+		Proxy:                 netroute.Proxy,
 		DialContext:           (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
 		ForceAttemptHTTP2:     true,
 		TLSHandshakeTimeout:   10 * time.Second,

@@ -540,6 +540,7 @@ func Run() error {
 			a.settings.UpdateChecks = false
 			a.settings.Volume = isolatedVolume()
 		}
+		a.applyProxy()
 		a.sideFold()
 		a.applyUpdateSource()
 		a.applyUpdateChannel()
