@@ -143,7 +143,8 @@ func (a *app) deskPicture(k *settingsKit) {
 		fade := ui.Animation{Duration: deskMove}
 		// What the system shows of the song, its cover as sharp as it is given.
 		media := ui.Row().Style(style.Position(style.Absolute)).Style(style.Right(18)).Style(style.Bottom(58)).Style(style.Width(212)).Style(style.Height(76)).Style(style.Radius(14)).Style(style.Padding(10)).Style(style.Gap(11)).Style(style.Background(style.RGBA(28, 34, 44, 0.93)))
-		media.Style(ui.LiveOpacity(easedOn(running, fade))).Children(func() {
+		on := func() bool { return s.SMTC && running() }
+		media.Style(ui.LiveOpacity(easedOn(on, fade))).Children(func() {
 			cover := ui.Box().Style(square(56), style.Shrink(0), style.Blur(now(func() float32 {
 				switch s.MediaCover {
 				case -1:
@@ -257,7 +258,12 @@ func (a *app) settingsSystemPage(k *settingsKit) {
 		})
 		choices := []string{"标准", "高清", "原图"}
 		sizes := []int{600, 1080, -1}
-		k.row("系统媒体封面", "系统媒体控件和读取它的壁纸、小组件拿到的封面：标准 600 像素，高清 1080 像素；原图最清晰，但每首歌要多下载几 MB", func() {
+		k.row("系统媒体控件（SMTC）", "开启后，正在播放的歌同步到系统的媒体控件、锁屏，以及读取它的壁纸、小组件等第三方软件；关掉后这些地方不再显示 Cloudy，媒体键也不再控制它", func() {
+			k.toggle("smtc", "系统媒体控件（SMTC）", &s.SMTC, false, func() {
+				a.pl.RefreshMedia()
+			})
+		})
+		k.sub("系统媒体封面", "系统媒体控件和读取它的壁纸、小组件拿到的封面：标准 600 像素，高清 1080 像素；原图最清晰，但每首歌要多下载几 MB", func() bool { return s.SMTC }, func() {
 			k.pickIndex("media-cover", "系统媒体封面清晰度", func() int { return max(0, slices.Index(sizes, s.MediaCover)) }, func(chosen int) {
 				s.MediaCover = sizes[chosen]
 				a.changed()

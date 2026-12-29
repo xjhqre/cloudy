@@ -506,3 +506,26 @@ func TestGlassOptionLeavesPowerSaver(t *testing.T) {
 		})
 	}
 }
+
+// 系统媒体控件（SMTC）is on for settings written before it existed, and stays
+// off once the listener turns it off.
+func TestSMTCIsOnForOlderSettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if got := loadSettingsFrom(path); !got.SMTC {
+		t.Fatal("the defaults leave the system's media controls off")
+	}
+	if err := os.WriteFile(path, []byte(`{"mediaCover":1080}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := loadSettingsFrom(path)
+	if !s.SMTC {
+		t.Fatal("an older settings file leaves the system's media controls off")
+	}
+	s.SMTC = false
+	if err := s.save(); err != nil {
+		t.Fatal(err)
+	}
+	if loadSettingsFrom(path).SMTC {
+		t.Fatal("turning the system's media controls off did not stay")
+	}
+}

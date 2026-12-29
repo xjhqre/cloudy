@@ -565,6 +565,7 @@ func Run() error {
 		a.useMoreWords()
 		a.useOwnLyrics()
 		a.useMediaCover(false)
+		a.pl.SMTC = func() bool { return a.settings.SMTC }
 		a.pl.Normalize = func() bool { return a.settings.Normalize }
 		a.pl.Crossfade = a.togetherCrossfade
 		a.pl.Smart = a.togetherSmart

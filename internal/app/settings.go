@@ -316,6 +316,10 @@ type settings struct {
 	// MediaCover is how large a cover the system's media controls get:
 	// 0 or 600 standard, 1080, or -1 the cover as NetEase keeps it.
 	MediaCover int `json:"mediaCover,omitempty"`
+	// SMTC shows what plays in the system's media controls (Windows'
+	// SMTC, macOS's Now Playing, MPRIS) and takes their commands, on
+	// unless turned off.
+	SMTC bool `json:"smtc"`
 	// CompatDisplay has the windows present the older way from the next
 	// start on, for the PCs whose drivers or overlays garble the picture
 	// (Windows, #306).
@@ -525,7 +529,7 @@ type settings struct {
 }
 
 func defaultSettings() settings {
-	return settings{UpdateChecks: true, BarSpin: true, GlobalKeys: true, NotchActivity: true, Quality: "exhigh", Appearance: "system", LiquidGlass: true, SidebarGlass: true, MainGlass: true, NpLight: true, GlowLevel: 0.5, GlassLook: "clear", GlassClear: 0.6, GlassBend: 0.3, GlassPanels: true, Volume: 0.8, Normalize: true, AppIcon: "dock-and-menubar", CacheMB: 2048, OtherCacheMB: 200, Captions: true, LyricTrans: true, LyricBlur: true, LyricStagger: true, NpCalm: true, LyricBlurLevel: 0.5, MoreWords: true, LyricTilt: 0.5, LyricBounce: 0.5, DeskWords: true, DeskTrans: true, DeskNext: true}
+	return settings{UpdateChecks: true, BarSpin: true, GlobalKeys: true, NotchActivity: true, Quality: "exhigh", Appearance: "system", LiquidGlass: true, SidebarGlass: true, MainGlass: true, NpLight: true, GlowLevel: 0.5, GlassLook: "clear", GlassClear: 0.6, GlassBend: 0.3, GlassPanels: true, Volume: 0.8, Normalize: true, AppIcon: "dock-and-menubar", CacheMB: 2048, OtherCacheMB: 200, Captions: true, LyricTrans: true, LyricBlur: true, LyricStagger: true, NpCalm: true, LyricBlurLevel: 0.5, MoreWords: true, LyricTilt: 0.5, LyricBounce: 0.5, DeskWords: true, DeskTrans: true, DeskNext: true, SMTC: true}
 }
 
 func (s settings) playerGlass() bool {

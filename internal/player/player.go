@@ -39,6 +39,10 @@ type Player struct {
 	// Normalize reports whether to even out the loudness of tracks, as
 	// the settings say.
 	Normalize func() bool
+	// SMTC reports whether to show what plays in the system's media
+	// controls, and take their commands, as the settings say: without it,
+	// it does.
+	SMTC func() bool
 	// WantCurve reports whether to measure the loudness along a track when it loads.
 	WantCurve func() bool
 	// Cache keeps the songs played, if set.
@@ -232,7 +236,7 @@ func (p *Player) sync() {
 	if p.Changed != nil {
 		defer p.Changed()
 	}
-	if p.track == nil {
+	if p.track == nil || !p.smtcOn() {
 		mygo.NowPlaying.Clear()
 		return
 	}
@@ -253,7 +257,7 @@ const timelineEvery = time.Second
 // plays. Windows' media controls do not count on from the position they
 // were given, and lyrics apps reading them stood still at it (#32).
 func (p *Player) keepTimeline() {
-	if p.timeline || !mygo.App.IsReady() {
+	if p.timeline || !mygo.App.IsReady() || !p.smtcOn() {
 		return
 	}
 	p.timeline = true
@@ -262,7 +266,7 @@ func (p *Player) keepTimeline() {
 	tick = func() {
 		time.AfterFunc(timelineEvery, func() {
 			mygo.RunOnMain(func() {
-				if !p.playing || p.track == nil {
+				if !p.playing || p.track == nil || !p.smtcOn() {
 					p.timeline = false
 					return
 				}
@@ -319,6 +323,9 @@ func (p *Player) coverCame(gen int, t music.Track, cover []byte, err error, retr
 // announce shows the system the track, and its cover once loaded.
 func (p *Player) announce(t *music.Track, artwork []byte) {
 	p.cover, p.coverOf = artwork, t.Ref()
+	if !p.smtcOn() {
+		return
+	}
 	state := mygo.PlaybackPaused
 	if p.playing {
 		state = mygo.PlaybackPlaying
@@ -1604,4 +1611,25 @@ func (p *Player) Requality() {
 	if loaded && p.track != nil {
 		p.lyrics, p.lyricsLoaded = lines, true
 	}
+}
+
+// smtcOn reports whether what plays goes to the system's media controls.
+func (p *Player) smtcOn() bool { return p.SMTC == nil || p.SMTC() }
+
+// RefreshMedia shows the system the track playing, or clears it, once the
+// listener turned 系统媒体控件（SMTC）on or off.
+func (p *Player) RefreshMedia() {
+	if !p.smtcOn() {
+		mygo.NowPlaying.Clear()
+		return
+	}
+	if p.track == nil {
+		return
+	}
+	cover := p.cover
+	if p.coverOf != p.track.Ref() {
+		cover = nil
+	}
+	p.announce(p.track, cover)
+	p.sync()
 }
