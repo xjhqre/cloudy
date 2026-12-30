@@ -833,7 +833,7 @@ func (a *app) pageTop() {
 				h += 24
 			}
 			ui.Box().PassThrough(true).Style(along, s.Height(h), ui.LiveOpacity(eased(a.topShade, edgeAnim))).
-				MaterialFunc(now(func() ui.Material { return glass.ScrollEdge{Hard: hard, Background: a.pal.bg} }))
+				MaterialFunc(now(func() ui.Material { return glass.ScrollEdge{Hard: hard, Background: a.scrollEdgeBackground()} }))
 		}
 		ui.Box().Style(along, s.Height(top)).DragWindow()
 	})

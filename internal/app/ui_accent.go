@@ -34,6 +34,12 @@ func themeAccent(p palette, chosen string) palette {
 	c := s.Hex(chosen)
 	p.accent = accentFor(c, p.dark)
 	p.onAccent = inkOnAccent(p.accent)
+	return accentSurfaces(p, c)
+}
+
+// accentSurfaces gives p a breath of c on the window, the sidebar and the
+// panes with no glass, without touching the accent itself.
+func accentSurfaces(p palette, c s.Color) palette {
 	bg, side := float32(0.2), float32(0.26)
 	if p.dark {
 		bg, side = 0.14, 0.18
@@ -45,6 +51,19 @@ func themeAccent(p palette, chosen string) palette {
 	// grey whatever the color chosen.
 	p.pane = p.pane.Mix(c, side)
 	return p
+}
+
+// scrollEdgeBackground is what a scroll edge fades into. When the theme color
+// follows the playing cover, or the window is made of the cover material, the
+// edge takes the cover's color too, so that it changes with the song instead
+// of keeping a fixed page color.
+func (a *app) scrollEdgeBackground() s.Color {
+	if a.settings.AccentCover || a.coverMaterial() {
+		if accent, ok := a.coverAccent(); ok {
+			return accentSurfaces(paletteFor(&ui.Theme{Dark: a.pal.dark}), accent).bg
+		}
+	}
+	return a.pal.bg
 }
 
 // accentFor returns c as an accent for the light or the dark: bright colors

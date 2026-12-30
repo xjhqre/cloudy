@@ -604,7 +604,9 @@ func (a *app) playerBarIn(liquid, floats bool) {
 		// Over the foot of the page: while content is under it, its edge
 		// frosts it, with a hairline along the top.
 		edgeShown(ui.Box().PassThrough(true).Style(along), a.underBottom).
-			MaterialFunc(now(func() ui.Material { return glass.ScrollEdge{Hard: true, Bottom: true, Background: a.pal.bg} }))
+			MaterialFunc(now(func() ui.Material {
+				return glass.ScrollEdge{Hard: true, Bottom: true, Background: a.scrollEdgeBackground()}
+			}))
 	}
 	tr := lasting(pl.Current)
 	playing := now(func() bool { return pl.Current() != nil })
