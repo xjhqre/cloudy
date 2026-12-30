@@ -123,6 +123,7 @@ var Colorful float
 var Shine float
 var Ends float
 var Ink vec4
+var Coat float
 
 func continuous(p, h vec2, r float) float {
 	e := 1.52866483 * r
@@ -231,6 +232,7 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	if Ends > 0.0 {
 		own = 1.0 - (1.0-own)*(1.0-Ends*barEnds(pos.x, size.x))
 	}
+	own = max(own, Coat)
 	c = mix(c, Ink.rgb, own)
 	milk = mix(milk, Ink.rgb, own)
 	lift = mix(lift, 1.0, own)
@@ -267,9 +269,13 @@ func (g barGlass) originalUniforms(w, h, radius float32) (float32, map[string]an
 	if !g.surface {
 		ends = tuneAt(tune.Ends, 0, 0.78, 0.97)
 	}
+	coat := float32(0)
+	if g.cover.A > 0 {
+		ink, coat = g.cover, coverGlassCoat
+	}
 	return float32(tuneAt(tune.Blur, 0, float64(look.blur), 28)), map[string]any{
 		"Corner": radius, "Side": side / 2, "Dark": dark, "Clear": look.clear, "Fill": fill, "Ink": ink,
 		"Bend": tuneAt(tune.Bend, 0, 1, 2.2), "Thick": tuneAt(tune.Tint, 0, 1, 2),
-		"Colorful": tuneAt(tune.Color, 0, 1, 2), "Shine": tuneAt(tune.Shine, 0, 1, 2.5), "Ends": ends,
+		"Colorful": tuneAt(tune.Color, 0, 1, 2), "Shine": tuneAt(tune.Shine, 0, 1, 2.5), "Ends": ends, "Coat": coat,
 	}
 }

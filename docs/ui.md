@@ -59,6 +59,12 @@ picture to a page, of what it sets, and calm rows after it.
 - Cards on the settings' pane take `a.cardColors()`. Whether the page
   itself is glass is the listener's choice (`settings.mainGlass()`): draw
   page cards so they read on glass and on plain.
+- **Practice**: under the cover material preset (封面色), menus over the main
+  window and the floating player bar take a dense backing in the playing
+  cover's color (`coverGlassLayer`, `coverGlassSurface`), lifted to a pastel
+  in the light theme and kept deep in the dark one. The glass's highlights
+  and rim stay over it, and the page beneath can no longer drown its buttons.
+  Menus over Now Playing keep their dark glass.
 - **Rule**: a growing pane's material is the one of its final size all the
   way (`basis`), never one that changes with the size: the plugin glass blurs
   by size and below 100 DIPs turns to a lighter button material, which shows

@@ -98,7 +98,17 @@ func (a *app) paneSurfaceAt(e ui.Element, onDark bool, basis func() float32, sce
 		case !a.settings.glassIn(scene):
 			return nil
 		case !a.settings.frosted(scene):
-			return a.paneGlass(dark(), side(), scene)
+			g := a.paneGlass(dark(), side(), scene)
+			if scene == sceneMenu && !onDark {
+				g.cover, _ = a.coverGlassLayer(g.dark)
+			}
+			return g
+		case scene == sceneMenu && !onDark && a.coverMaterial():
+			// Over the cover-colored page, a frosted menu takes that cover's
+			// color as its ground, as the floating bar does, so its rows read
+			// over what lies underneath.
+			tint, _ := a.coverGlassLayer(dark())
+			return glass.Glass{Tint: tint, Basis: side()}
 		case a.pal.dark:
 			return glass.Glass{Tint: s.RGBA(14, 14, 18, 0.62), Basis: side()}
 		case onDark:

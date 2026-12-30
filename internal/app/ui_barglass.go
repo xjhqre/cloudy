@@ -39,6 +39,10 @@ type barGlass struct {
 	clear, bend float32
 	surface     bool // use the same optics on a rounded panel
 	translucent bool // let the native window material show through
+	// cover is the opaque cover-colored backing of the cover material preset,
+	// worn under the glass so that the buttons on a menu or the bar stay
+	// legible over busy content. Its alpha is zero for every other material.
+	cover s.Color
 	// basis, for a pane on its way to its size, as one growing out of a
 	// button, is the smaller side it has there: its rim bends what shows
 	// through as it will there, the same all the way, rather than as each
@@ -71,8 +75,14 @@ func (a *app) paneGlass(dark bool, basis float32, scene glassScene) barGlass {
 // barMaterial is the material of the floating player bar and the batch
 // bar over it: liquid glass, or frosted as the listener may choose.
 func (a *app) barMaterial(dark bool) ui.Material {
+	cover, _ := a.coverGlassLayer(dark)
 	if !a.settings.frosted(sceneBar) {
-		return a.floatGlass(dark)
+		g := a.floatGlass(dark)
+		g.cover = cover
+		return g
+	}
+	if cover.A > 0 {
+		return glass.Glass{Tint: cover}
 	}
 	if dark {
 		return glass.Glass{Tint: s.RGBA(14, 14, 18, 0.62)}
@@ -118,6 +128,7 @@ var Veil vec2
 var Corner float
 var Surface float
 var Film float
+var Coat float
 
 // edge returns the inward distance and outward normal of a rounded rectangle.
 func edge(pos, half vec2) vec3 {
@@ -261,6 +272,9 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	if Surface > 0.0 {
 		veil = mix(Veil.x, Veil.y, density)
 	}
+	// Under the cover material preset, the glass keeps the cover's color as
+	// its own ground: busy content beneath it cannot compete with the buttons.
+	veil = max(veil, Coat)
 	c = mix(c, Ink.rgb, min(veil, 0.95))
 	// The light, from the top left: the rim lit there and dimmer at the
 	// bottom right, a hairline inside it all round, a soft glow just inside
@@ -305,6 +319,10 @@ func (g barGlass) tones() (thin, dense [4]float32) {
 // there it is the plugin's glass, which is drawn natively.
 func (g barGlass) PaintMaterial(p *ui.Painter, box ui.Rect, radii [4]float32) {
 	if !p.Accelerated() {
+		if g.cover.A > 0 {
+			glass.Paint(p, box, radii[0], glass.Glass{Tint: g.cover})
+			return
+		}
 		alpha := float32(0.24)
 		if g.dark {
 			alpha = 0.32
@@ -347,8 +365,13 @@ func (g barGlass) uniforms(w, h, radius float32) (float32, map[string]any) {
 		ink, inkLum, light = [4]float32{0.05, 0.05, 0.06, 0.85}, 0.95, barGlassDarkLight
 	}
 	film, surface, bend, sheen := float32(1), float32(0), 144*g.bend, float32(barGlassSheen)
+	coat := float32(0)
 	if g.translucent {
 		film = lerp(0.8, 0.36, clamp01(g.clear))
+	}
+	if g.cover.A > 0 {
+		film, coat = 1, coverGlassCoat
+		ink = [4]float32{float32(g.cover.R) / 255, float32(g.cover.G) / 255, float32(g.cover.B) / 255, ink[3]}
 	}
 	side := min(w, h)
 	if g.basis > 0 {
@@ -368,6 +391,6 @@ func (g barGlass) uniforms(w, h, radius float32) (float32, map[string]any) {
 		"Bend": bend, "Bezel": bezel, "Spread": barGlassSpread,
 		"Light": light, "Sheen": sheen, "RimWide": barGlassRimWide,
 		"ToneThin": thin[:], "ToneDense": dense[:], "Ink": ink[:], "InkLum": inkLum, "Veil": veil[:],
-		"Corner": radius, "Surface": surface, "Film": film,
+		"Corner": radius, "Surface": surface, "Film": film, "Coat": coat,
 	}
 }
