@@ -261,6 +261,7 @@ func (a *app) settingsSystemPage(k *settingsKit) {
 		k.row("系统媒体控件（SMTC）", "开启后，正在播放的歌同步到系统的媒体控件、锁屏，以及读取它的壁纸、小组件等第三方软件；关掉后这些地方不再显示 Cloudy，媒体键也不再控制它", func() {
 			k.toggle("smtc", "系统媒体控件（SMTC）", &s.SMTC, false, func() {
 				a.pl.RefreshMedia()
+				a.applyGlobalKeys()
 			})
 		})
 		k.sub("系统媒体封面", "系统媒体控件和读取它的壁纸、小组件拿到的封面：标准 600 像素，高清 1080 像素；原图最清晰，但每首歌要多下载几 MB", func() bool { return s.SMTC }, func() {

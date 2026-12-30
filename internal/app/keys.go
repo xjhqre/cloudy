@@ -20,6 +20,13 @@ type shortcutAction struct {
 	do        func(a *app)
 }
 
+// mediaKeyAction is one of the keyboard's media keys, registered directly on
+// Windows so that another app's current system media session cannot take it.
+type mediaKeyAction struct {
+	key string
+	do  func(a *app)
+}
+
 // shortcutActions are the keys that work from any app. The first key of
 // each that no other app holds is used, for no one key is free on every
 // computer. A custom key in the settings replaces the defaults.
@@ -54,7 +61,11 @@ func (a *app) applyGlobalKeys() {
 	}
 	a.keys.held, a.keys.taken, a.keys.holder = nil, map[string]bool{}, ""
 	a.keys.bound = map[string]string{}
-	if isolatedProfile || !a.settings.GlobalKeys {
+	if isolatedProfile {
+		return
+	}
+	a.applyMediaKeys()
+	if !a.settings.GlobalKeys {
 		return
 	}
 	for _, k := range shortcutActions {
@@ -90,6 +101,29 @@ func (a *app) applyGlobalKeys() {
 	}
 	if len(a.keys.taken) > 0 {
 		a.keys.holder = keyHolder()
+	}
+}
+
+// applyMediaKeys registers the keyboard's previous, play/pause and next keys
+// directly. Windows normally sends them to the current SMTC session, which can
+// be another player even while Cloudy has a song loaded; these follow SMTC's
+// switch, so turning system media controls off lets them go too.
+func (a *app) applyMediaKeys() {
+	if a.keys.paused || !a.settings.SMTC {
+		return
+	}
+	for _, k := range mediaKeyActions {
+		do := k.do
+		err := registerShortcut(k.key, func() {
+			do(a)
+			a.syncThumbs()
+			a.redraw()
+		})
+		if err != nil {
+			log.Printf("media key %s: %v", k.key, err)
+			continue
+		}
+		a.keys.held = append(a.keys.held, k.key)
 	}
 }
 
