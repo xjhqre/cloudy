@@ -40,3 +40,40 @@ func TestPlaylistTopCentresItsButton(t *testing.T) {
 		t.Fatalf("button %.1f off the strip's middle: up %+v, play %+v", d, up, play)
 	}
 }
+
+// In plain material, a scrolled playlist's compact header stands on one solid
+// shelf across the strip, under the window and page buttons as well as the
+// playlist's own, so songs scrolling beneath cannot show through the controls.
+func TestPlaylistTopShelfBacksTheWholeStrip(t *testing.T) {
+	a := newTestApp()
+	a.settings = defaultSettings()
+	// Plain panes: the shelf is one solid color, whatever is behind it.
+	a.settings.GlobalGlass, a.settings.GlassPanels, a.settings.LiquidGlass = false, false, false
+	a.settings.SidebarGlass, a.settings.MainGlass = false, false
+	ref := neteaseRef(42)
+	pl := fixtureList(music.Playlist{ID: "42", Name: "测试歌单"})
+	for i := range 60 {
+		pl.Tracks = append(pl.Tracks, fixtureTrack(int64(i+1), music.Track{Name: "列表里的歌"}))
+	}
+	a.playlists[ref] = &pl
+	a.route = route{page: pagePlaylist, ref: ref}
+	a.history = []route{{page: pageHome}}
+	tt := ui.NewTester(a.view, 1000, 700)
+	tt.SetDark(true)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	tt.Scroll(ui.Point{X: 700, Y: 400}, 0, 900)
+	tt.Advance(time.Second)
+	tt.Frame()
+	mini, ok := tt.Find("迷你窗口")
+	if !ok {
+		t.Fatal("no mini-window button over the playlist")
+	}
+	// One in the open middle of the strip, one beside the controls at its end.
+	for _, pt := range []ui.Point{{X: 700, Y: 20}, {X: mini.X - 24, Y: 20}} {
+		if got := tt.Image().RGBAAt(int(pt.X), int(pt.Y)); !near(got, a.pal.pane) {
+			t.Errorf("strip at %v is %v, want the pane %v", pt, got, a.pal.pane)
+		}
+	}
+}

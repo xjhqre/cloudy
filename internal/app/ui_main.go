@@ -837,6 +837,10 @@ func (a *app) pageTop() {
 		}
 		ui.Box().Style(along, s.Height(top)).DragWindow()
 	})
+	// Once a playlist's header is gone, its controls and the window's own
+	// share one backing: the buttons at both ends stay readable over the
+	// songs, and the title capsule no longer floats on its own.
+	a.playlistTopShelf()
 	// The settings, left of the window's own buttons, where apps keep them;
 	// the mini window beside them, at any width (PR #11, kept in 1.3.2).
 	bar := c.TitleBar()

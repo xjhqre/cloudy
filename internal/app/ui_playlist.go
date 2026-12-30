@@ -738,9 +738,8 @@ func (a *app) playlistTop() {
 		ui.Show(func() bool { return k() > 0 }, func() {
 			// As tall as its cover and button with their padding, whatever the
 			// font: Pango's taller line stretched it and the button sat low in
-			// it (#108). On a pane of its own: the songs scroll under it.
-			bar := ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Margin(0, 0, 0, 8), s.Padding(4), s.Height(36), ui.LiveOpacity(k))
-			a.pane(bar, 20, false)
+			// it (#108). It sits on the strip's shared backing (playlistTopShelf).
+			bar := ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Padding(4), s.Height(36), ui.LiveOpacity(k))
 			if a.motion == motionFull {
 				bar.Style(ui.LivePose(func() s.Transform { return s.Transform{Y: 6 * (1 - k())} }))
 			}
@@ -753,6 +752,50 @@ func (a *app) playlistTop() {
 					OnClick(func() { a.playList(pl().Tracks, false) })
 			})
 		})
+	})
+}
+
+// playlistTopShelf is the backing under a playlist's compact header: its page
+// has a loaded playlist, there is somewhere to go back to, and its own header
+// has scrolled away. It spans the whole strip, under the title, the page's
+// buttons and the window's own.
+func (a *app) playlistTopShelf() {
+	active := func() bool {
+		return (len(a.history) > 0 || len(a.forward) > 0) &&
+			a.route.page == pagePlaylist && !a.batchActive(a.route.ref) && a.playlists[a.route.ref] != nil
+	}
+	on := func() bool { return active() && a.headGone() > 250 }
+	k := func() float32 { return b2f(now(on)()) }
+	if a.motion != motionOff {
+		k = easedOn(on, motionPane).Get
+	}
+	// Gone at once with the playlist, as its title bar is; scrolling back up
+	// on the playlist lets it fade away.
+	ui.Show(func() bool { return active() && k() > 0 }, func() {
+		// A full-width shelf under the title, page buttons and the system's
+		// window buttons. Its bottom corners alone round into the page; the
+		// top meets the window's edge as the strip does.
+		ground := func() s.Color {
+			if a.coverMaterial() {
+				tint, _ := a.coverGlassLayer(a.pal.dark)
+				return tint
+			}
+			return a.pal.pane
+		}
+		shelf := ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Height(topBar()),
+			s.Radius(0, 0, 20, 20), s.Background(now(ground)), paneShade, s.BorderWidth(0.5),
+			s.BorderColor(now(func() s.Color {
+				if a.pal.dark {
+					return white.Alpha(0.12)
+				}
+				return s.RGBA(0, 0, 0, 0.12)
+			})), ui.LiveOpacity(func() float32 { return k() * now(a.npFore)() }))
+		// A dense ground rather than glass: words scrolling under the strip
+		// must not compete with its controls. It takes the pointer all over,
+		// as a pane does.
+		covers(shelf)
+		// The empty middle still drags the window, as the strip behind it does.
+		shelf.DragWindow()
 	})
 }
 
