@@ -78,6 +78,10 @@ type app struct {
 	art   *artCache
 	pl    *player.Player
 	pal   palette
+	// coverFade keeps the cover material's colors on their way from the last
+	// song's cover to the next: one surface for each appearance, and each
+	// appearance's scroll edge.
+	coverFade coverFade
 
 	trayPopup trayPopupWindow // Windows' independent, short-lived tray menu
 	// trayPopupGlass is whether it is glass, over trayBackdrop, the desktop

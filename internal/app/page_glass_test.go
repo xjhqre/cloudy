@@ -51,3 +51,52 @@ func TestPageGlassKeepsCoverTillNextIsReady(t *testing.T) {
 		t.Fatalf("the next cover does not fade over the one before: %+v", a.pageGlass)
 	}
 }
+
+// Turning motion off must not make the cover background jump: its crossfade
+// changes color without moving anything, so it still fades between songs.
+func TestPageGlassFadesWithMotionOff(t *testing.T) {
+	a := newTestApp()
+	a.settings = defaultSettings()
+	a.motion = motionOff
+	cover := func(tint s.Color) *artwork {
+		img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		for i := 0; i < len(img.Pix); i += 4 {
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = tint.R, tint.G, tint.B, 255
+		}
+		bmp := ui.NewBitmap(img)
+		return &artwork{bmp: bmp, backdrop: bmp, tint: tint, used: time.Now(), size: 1}
+	}
+	one, two := "https://example.invalid/one.jpg", "https://example.invalid/two.jpg"
+	first := cover(s.RGB(200, 40, 40))
+	a.art.add(picture.Sized(one, 600)+"#backdrop", first)
+	a.pl.Cue([]music.Track{
+		fixtureTrack(1, music.Track{Name: "一", Duration: 60000, Album: music.Album{ImageURL: one}}),
+		fixtureTrack(2, music.Track{Name: "二", Duration: 60000, Album: music.Album{ImageURL: two}}),
+	})
+	tt := ui.NewTester(func() {
+		a.liveHere()
+		a.glassPageBackdrop(ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)))
+	}, 220, 160)
+	tt.Frame()
+	if a.pageGlass.shown != first {
+		t.Fatal("the cover of the song playing is not shown")
+	}
+	second := cover(s.RGB(40, 40, 200))
+	a.art.add(picture.Sized(two, 600)+"#backdrop", second)
+	a.pl.Next()
+	a.redraw()
+	tt.Frame()
+	if a.pageGlass.shown != second || a.pageGlass.before != first {
+		t.Fatalf("motion off: the background snapped to %+v instead of fading from the cover before", a.pageGlass.shown)
+	}
+	tt.Advance(coverTintAnim.Duration / 3)
+	tt.Frame()
+	if a.pageGlass.before == nil {
+		t.Fatal("motion off: the background finished fading after a third of the fade")
+	}
+	tt.Advance(coverTintAnim.Duration)
+	tt.Frame()
+	if a.pageGlass.before != nil {
+		t.Fatal("motion off: the background kept the cover before after the fade")
+	}
+}

@@ -93,6 +93,7 @@ func (a *app) view() {
 	// theme yet, whatever the one before was given.
 	a.dressed = dressing{}
 	a.dress()
+	a.animateCoverMaterial()
 	// The desktop turned light or dark, or asked for less motion.
 	ui.Watch(func() [2]bool { return [2]bool{c.Theme().Dark, c.Preferences().ReduceMotion} }, func(_, _ [2]bool) { a.live.changed() })
 	ui.Watch(now(func() ui.MotionSetting {
@@ -329,12 +330,10 @@ func (a *app) glassPageBackdrop(page ui.Element) {
 			return
 		}
 		g.before, g.shown = g.shown, art
-		// The tint follows the cover now shown.
+		// The tint follows the cover now shown. Its crossfade moves nothing,
+		// so like the colors it goes on with motion off or lite: turning
+		// motion off must not make the background jump between covers.
 		a.redraw()
-		if a.motion == motionOff {
-			g.before = nil
-			return
-		}
 		k.Jump(0)
 		k.Set(1)
 	})
@@ -355,7 +354,7 @@ func (a *app) glassPageBackdrop(page ui.Element) {
 			tint = liftTint(tint)
 		}
 		return tint
-	}, ui.Animation{Duration: backdropFade})
+	}, coverTintAnim)
 	page.Draw(func(p *ui.Painter, r ui.Rect) {
 		k, tint := ui.Untrack(k.Get), ui.Untrack(tint.Get)
 		v := pageCover{tint: tint, before: backdrop(g.before), shown: backdrop(g.shown), k: k}

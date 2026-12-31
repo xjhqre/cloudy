@@ -58,12 +58,30 @@ func accentSurfaces(p palette, c s.Color) palette {
 // edge takes the cover's color too, so that it changes with the song instead
 // of keeping a fixed page color.
 func (a *app) scrollEdgeBackground() s.Color {
+	dark := a.pal.dark
+	i := 0
+	if dark {
+		i = 1
+	}
+	if fade := a.coverFade.edge[i]; fade != nil {
+		return fade.Get()
+	}
+	return a.coverEdgeBackground(dark)
+}
+
+// coverEdgeBackground is what a scroll edge fades into for the light or the
+// dark appearance, before any fade on its way.
+func (a *app) coverEdgeBackground(dark bool) s.Color {
+	p := paletteFor(&ui.Theme{Dark: dark})
 	if a.settings.AccentCover || a.coverMaterial() {
 		if accent, ok := a.coverAccent(); ok {
-			return accentSurfaces(paletteFor(&ui.Theme{Dark: a.pal.dark}), accent).bg
+			return accentSurfaces(p, accent).bg
 		}
 	}
-	return a.pal.bg
+	if accent := a.chosenAccent(); accent != "" {
+		p = themeAccent(p, accent)
+	}
+	return p.bg
 }
 
 // accentFor returns c as an accent for the light or the dark: bright colors
