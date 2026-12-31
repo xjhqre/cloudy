@@ -125,7 +125,7 @@ func (a *app) watchQuiet() {
 		mygo.RunOnMain(func() { a.releaseAfter(0, 0) })
 		for range time.Tick(quietEvery) {
 			raiseLimit()
-			a.perf.look()
+			mygo.RunOnMain(a.perf.look)
 			if reclaimable() >= quietWorth {
 				mygo.RunOnMain(a.quietCheck)
 			}
@@ -151,8 +151,10 @@ func (a *app) releaseHidden(tray bool) {
 // releaseViews lets go of what the window drew, each of it drawn again for
 // what it shows when it is back: the backdrop Now Playing paints, the
 // record's label and spectrogram, the window a theme change keeps for its
-// reveal, and the gallery's previews, a megabyte each.
+// reveal, the pictures 换景 and 尺素 made, and the gallery's previews, a
+// megabyte each.
 func (a *app) releaseViews() {
+	a.scene.plan, a.scene.sprites, a.chisu = nil, sceneSprites{}, nil
 	a.backdropCache = backdropCache{}
 	a.an.drop()
 	if r := a.reveal; r != nil && !r.applied.IsZero() {

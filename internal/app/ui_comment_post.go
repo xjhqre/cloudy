@@ -149,6 +149,7 @@ func (a *app) sendComment(cs *commentState) {
 			}
 			cs.latest = append([]music.Comment{*cm}, cs.latest...)
 			cs.total++
+			cs.next++
 			// It shows first of the latest, which come to it.
 			cs.showNewest(true)
 			if cs.scrollNew != nil {
@@ -209,7 +210,7 @@ func (a *app) removeComment(cs *commentState, id string) {
 			cm := cs.latest[i]
 			kept = &cm
 			cs.latest = append(cs.latest[:i:i], cs.latest[i+1:]...)
-			cs.total = max(0, cs.total-1)
+			cs.total, cs.next = max(0, cs.total-1), max(0, cs.next-1)
 			break
 		}
 	}
@@ -232,6 +233,7 @@ func (a *app) removeComment(cs *commentState, id string) {
 			if kept != nil && cs.thread == thread {
 				cs.latest = append([]music.Comment{*kept}, cs.latest...)
 				cs.total++
+				cs.next++
 			}
 		})
 	}()
@@ -255,14 +257,12 @@ func (a *app) commentCountButton(tr func() *music.Track, size float32, color fun
 	})
 }
 
-// commentBadge is a count as NetEase's apps show one by a button: up to
-// 999+, then in 万 (w), up to 100w+.
+// commentBadge is a count by a button: the number itself up to 9999, then
+// in 万 (w) as NetEase's apps show one, up to 100w+.
 func commentBadge(n int) string {
 	switch {
-	case n < 1000:
-		return fmt.Sprint(n)
 	case n < 10000:
-		return "999+"
+		return fmt.Sprint(n)
 	case n < 100000:
 		return fmt.Sprintf("%dw+", n/10000)
 	case n < 1000000:

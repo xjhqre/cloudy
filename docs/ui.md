@@ -136,7 +136,8 @@ picture to a page, of what it sets, and calm rows after it.
     in the settings too (`k.pick`, `k.pickIcons`), and in a dialog (歌词
     下载's LRC / SRT); more are a value and its ⌄.
   - a value and its ⌄ in a settings row: `k.choose` / `a.valueSelect`; its
-    ⌄ points up where the list opens upward (`selectOpensUp`).
+    ⌄ points down at rest and turns up while the list is open, whichever way
+    that opens (decided 2026-12-29).
   - **Rule** (2026-11-29, the owner): every row of a menu has an icon, or none
     has (`TestMenusHaveIconsOrNone`); what deletes is last, in a group of its
     own, and turns red under the pointer (`danger`).
